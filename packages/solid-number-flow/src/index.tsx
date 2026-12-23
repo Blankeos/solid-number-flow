@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web"
 import NumberFlowLite, {
   type Data,
   define,
@@ -9,21 +10,19 @@ import NumberFlowLite, {
 } from "number-flow/lite"
 import {
   type Accessor,
-  createComputed,
   createContext,
   createEffect,
   createMemo,
+  createRenderEffect,
   createSignal,
   type FlowProps,
-  on,
+  omit,
   onCleanup,
-  onMount,
-  splitProps,
+  onSettled,
+  untrack,
   useContext,
   type VoidProps,
 } from "solid-js"
-import type { JSX } from "solid-js/jsx-runtime"
-import { Dynamic } from "solid-js/web"
 
 export type { Format, NumberPartType, Trend, Value } from "number-flow/lite"
 export * from "number-flow/plugins"
@@ -40,6 +39,14 @@ export class NumberFlowElement extends NumberFlowLite {
 
 define("number-flow", NumberFlowElement)
 
+declare module "@solidjs/web" {
+  namespace JSX {
+    interface IntrinsicElements {
+      "number-flow": JSX.HTMLAttributes<NumberFlowElement>
+    }
+  }
+}
+
 type BaseProps = JSX.HTMLAttributes<NumberFlowElement> &
   Partial<Props> & {
     isolate?: boolean
@@ -49,9 +56,7 @@ type BaseProps = JSX.HTMLAttributes<NumberFlowElement> &
   }
 
 type NumberFlowImplProps = BaseProps & {
-  innerRef: NumberFlowElement | undefined
-  group: Accessor<GroupContext | undefined>
-  data: Accessor<Data | undefined>
+  data: Accessor<Data>
 }
 
 // You're supposed to cache these between uses:
@@ -62,156 +67,102 @@ const formatters: Record<string, Intl.NumberFormat> = {}
 // ===========================================================================
 // IMPLEMENTATION (Equivalent to the React Class Component)
 // ===========================================================================
-/** Used for `prevProps` because accessing signals always gives "latest" values, we don't want that. */
-type NumberFlowImplProps_NoSignals = Omit<NumberFlowImplProps, "parts"> & {
-  group: GroupContext | undefined
-  data: Data | undefined
-}
-
 function NumberFlowImpl(props: VoidProps<NumberFlowImplProps>) {
   let el: NumberFlowElement | undefined
-  props.group()?.useRegister(() => el)
+  const group = useContext(NumberFlowGroupContext)
+  group?.register(() => el)
 
-  const updateProperties = (prevProps?: NumberFlowImplProps_NoSignals) => {
-    if (!el) return
-
-    el.batched = !props.isolate
-    if (props.transformTiming)
-      el.transformTiming =
-        props.transformTiming ?? NumberFlowElement.defaultProps["transformTiming"]
-    if (props.spinTiming)
-      el.spinTiming = props.spinTiming ?? NumberFlowElement.defaultProps["spinTiming"]
-    if (props.opacityTiming)
-      el.opacityTiming = props.opacityTiming ?? NumberFlowElement.defaultProps["opacityTiming"]
-    if (props.animated != null) el.animated = props.animated
-    if (props.respectMotionPreference != null)
-      el.respectMotionPreference = props.respectMotionPreference
-    if (props.trend != null) el.trend = props.trend
-    if (props.plugins != null) el.plugins = props.plugins
-
-    // eslint-disable-next-line solid/reactivity
-    if (prevProps?.onAnimationsStart)
-      // eslint-disable-next-line solid/reactivity
-      el.removeEventListener("onanimationsstart", prevProps.onAnimationsStart as EventListener)
-    if (props.onAnimationsStart)
-      el.addEventListener("animationsstart", props.onAnimationsStart as EventListener)
-
-    // eslint-disable-next-line solid/reactivity
-    if (prevProps?.onAnimationsFinish)
-      // eslint-disable-next-line solid/reactivity
-      el.removeEventListener("onanimationsfinish", prevProps.onAnimationsFinish as EventListener)
-    if (props.onAnimationsFinish)
-      el.addEventListener("onanimationsfinish", props.onAnimationsFinish as EventListener)
-  }
-
-  // Equivalent of componentDidMount
-  onMount(() => {
-    updateProperties()
-    if (el) {
-      el.digits = props.digits
-      el.data = props.data()
-    }
-  })
-
-  // Update non-data properties when they change
-  // @ts-expect-error - using return value for prev props tracking
-  createEffect((prevProps?: NumberFlowImplProps_NoSignals) => {
-    updateProperties(prevProps)
-    return {
-      ...props,
-      group: props.group(),
-      data: props.data(),
-    }
-  })
-
-  // Track whether we've mounted (to skip initial render)
-  let mounted = false
-  onMount(() => {
-    mounted = true
-  })
-
-  // Equivalent of getSnapshotBeforeUpdate: call willUpdate() BEFORE DOM changes
-  // createComputed runs synchronously during the reactive update phase, before effects/rendering
-  createComputed(
-    on(
-      () => props.data(),
-      (current, prev) => {
-        // Skip initial render, only run on updates after mount
-        if (!mounted || !el || current === prev) return
-
-        if (props.group()) {
-          props.group()!.willUpdate()
-        } else if (!props.isolate) {
-          el.willUpdate()
-        }
-      }
-    )
-  )
-
-  // Equivalent of componentDidUpdate: call didUpdate() AFTER DOM changes
-  // createEffect runs after DOM updates
-  createEffect(
-    on(
-      () => props.data(),
-      (current, prev) => {
-        // Skip initial render, only run on updates after mount
-        if (!mounted || !el || current === prev) return
-
-        if (props.group()) {
-          props.group()!.didUpdate()
-        } else if (!props.isolate) {
-          el.didUpdate()
-        }
-      }
-    )
-  )
-
-  /**
-   * It's exactly like a signal setter, but we're setting two things:
-   * - innerRef (from props)
-   * - this ref
-   */
-  const handleRef = (elRef: NumberFlowElement) => {
-    // eslint-disable-next-line solid/reactivity
-    props.innerRef = elRef
-    el = elRef
-  }
-
-  const [_used, others] = splitProps(props, [
-    // Remove the 'used'
-    "class",
-    "aria-label",
-    "role",
-    "digits",
+  const rest = omit(
+    props,
+    "ref",
     "data",
-    "innerHTML",
-    // Also remove the ones used in `updateProperties`
+    "digits",
+    "isolate",
+    "willChange",
     "transformTiming",
     "spinTiming",
     "opacityTiming",
     "animated",
     "respectMotionPreference",
     "trend",
-    "plugins",
-  ])
+    "plugins"
+  )
 
-  return (
-    <Dynamic
-      component="number-flow"
-      ref={handleRef}
-      //   https://docs.solidjs.com/reference/jsx-attributes/attr
-      attr:data-will-change={props.willChange ? "" : undefined}
-      class={props.class}
-      aria-label={props.data()?.valueAsString}
-      {...others}
+  // Created before the effects below: a render effect first applies as soon as it's created, and
+  // needs the element by then.
+  const element = (
+    // biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole: it only displays a number
+    <number-flow
+      aria-label={props.data().valueAsString}
+      {...rest}
+      ref={[
+        (node: NumberFlowElement) => {
+          el = node
+        },
+        props.ref,
+      ]}
       role="img"
-      digits={props.digits}
-      // Make sure data is set last, everything else is updated:
-      data={props.data()}
-      // eslint-disable-next-line solid/no-innerhtml
-      innerHTML={renderInnerHTML(props.data()!)}
+      data-will-change={props.willChange ? "" : undefined}
+      innerHTML={renderInnerHTML(props.data())}
     />
   )
+
+  // Options are set before the data, because the element reads them when its data changes.
+  createRenderEffect(
+    () => {
+      const defaults = NumberFlowElement.defaultProps
+      return {
+        batched: !props.isolate,
+        transformTiming: props.transformTiming ?? defaults.transformTiming,
+        spinTiming: props.spinTiming ?? defaults.spinTiming,
+        opacityTiming: props.opacityTiming ?? defaults.opacityTiming,
+        animated: props.animated ?? defaults.animated,
+        respectMotionPreference: props.respectMotionPreference ?? defaults.respectMotionPreference,
+        trend: props.trend ?? defaults.trend,
+        plugins: props.plugins ?? defaults.plugins,
+        digits: props.digits ?? defaults.digits,
+      }
+    },
+    (options) => {
+      if (el) Object.assign(el, options)
+    }
+  )
+
+  // An update has three steps, and each one has to finish for the whole page before the next:
+  // 1. Measure. Solid runs every compute function before it touches the DOM, so the old layout is
+  //    still there (React: getSnapshotBeforeUpdate). An update held by async work is applied later,
+  //    so step 2 then measures again: the page may have scrolled since.
+  // 2. Set the data, along with the other DOM updates.
+  // 3. Animate from the old layout to the new one, in an effect (React: componentDidUpdate).
+  let measured = false
+  const measure = () => {
+    if (measured || !el?.created) return
+    if (group) group.willUpdate()
+    else if (!untrack(() => props.isolate)) el.willUpdate()
+    measured = true
+    queueMicrotask(() => {
+      measured = false
+    })
+  }
+  createRenderEffect(
+    (prev?: Data) => {
+      const data = props.data()
+      if (prev) measure()
+      return data
+    },
+    (data, prev) => {
+      if (prev) measure()
+      if (el) el.data = data
+    }
+  )
+  createEffect(props.data, (_data, prev) => {
+    measured = false
+    if (!prev || !el) return
+    if (group) group.didUpdate()
+    else if (el.batched) el.didUpdate()
+  })
+
+  return element
 }
 
 // ===========================================================================
@@ -226,10 +177,7 @@ export type NumberFlowProps = BaseProps & {
 }
 
 export default function NumberFlow(props: VoidProps<NumberFlowProps>) {
-  const [_, others] = splitProps(props, ["value", "locales", "format", "prefix", "suffix"])
-
-  let innerRef: NumberFlowElement | undefined
-  const group = useNumberFlowGroupContext()
+  const rest = omit(props, "value", "locales", "format", "prefix", "suffix")
 
   const localesString = createMemo(() => (props.locales ? JSON.stringify(props.locales) : ""))
   const formatString = createMemo(() => (props.format ? JSON.stringify(props.format) : ""))
@@ -242,7 +190,7 @@ export default function NumberFlow(props: VoidProps<NumberFlowProps>) {
     return formatToData(props.value, formatter, props.prefix, props.suffix)
   })
 
-  return <NumberFlowImpl {...others} group={group} data={data} innerRef={innerRef} />
+  return <NumberFlowImpl {...rest} data={data} />
 }
 
 // ===========================================================================
@@ -250,14 +198,12 @@ export default function NumberFlow(props: VoidProps<NumberFlowProps>) {
 // ===========================================================================
 
 type GroupContext = {
-  useRegister: (getEl: () => NumberFlowElement | undefined) => void
+  register: (getEl: () => NumberFlowElement | undefined) => void
   willUpdate: () => void
   didUpdate: () => void
 }
 
-const NumberFlowGroupContext = createContext<Accessor<GroupContext | undefined>>(() => undefined)
-
-const useNumberFlowGroupContext = () => useContext(NumberFlowGroupContext)
+const NumberFlowGroupContext = createContext<GroupContext | null>(null)
 
 export function NumberFlowGroup(props: FlowProps) {
   const flows = new Set<() => NumberFlowElement | undefined>()
@@ -265,7 +211,7 @@ export function NumberFlowGroup(props: FlowProps) {
   const pending = new WeakMap<NumberFlowElement, boolean>()
 
   const value: GroupContext = {
-    useRegister(getEl) {
+    register(getEl) {
       flows.add(getEl)
       onCleanup(() => {
         flows.delete(getEl)
@@ -274,6 +220,10 @@ export function NumberFlowGroup(props: FlowProps) {
     willUpdate() {
       if (updating) return
       updating = true
+      // If this update is held by async work, its measurements are taken again when it lands.
+      queueMicrotask(() => {
+        updating = false
+      })
       flows.forEach((getEl) => {
         const f = getEl()
         if (!f || !f.created) return
@@ -292,11 +242,7 @@ export function NumberFlowGroup(props: FlowProps) {
     },
   }
 
-  return (
-    <NumberFlowGroupContext.Provider value={() => value}>
-      {props.children}
-    </NumberFlowGroupContext.Provider>
-  )
+  return <NumberFlowGroupContext value={value}>{props.children}</NumberFlowGroupContext>
 }
 
 import {
@@ -307,7 +253,7 @@ import {
 function usePrefersReducedMotion() {
   const [prefersReducedMotion, set] = createSignal(false)
 
-  onMount(() => {
+  onSettled(() => {
     set(_prefersReducedMotion?.matches ?? false)
 
     const onChange = ({ matches }: MediaQueryListEvent) => {
@@ -315,9 +261,7 @@ function usePrefersReducedMotion() {
     }
     _prefersReducedMotion?.addEventListener("change", onChange)
 
-    onCleanup(() => {
-      _prefersReducedMotion?.removeEventListener("change", onChange)
-    })
+    return () => _prefersReducedMotion?.removeEventListener("change", onChange)
   })
 
   return prefersReducedMotion
@@ -329,7 +273,7 @@ export function useCanAnimate(
 ) {
   const [canAnimate, setCanAnimate] = createSignal(_canAnimate)
 
-  onMount(() => {
+  onSettled(() => {
     setCanAnimate(_canAnimate)
   })
 

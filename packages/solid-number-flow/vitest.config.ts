@@ -1,42 +1,28 @@
-import solidPlugin from "vite-plugin-solid"
+import solid from "@solidjs/vite-plugin"
 import { defineConfig } from "vitest/config"
 
-export default defineConfig(({ mode }) => {
-  // to test in server environment, run with "--mode ssr" or "--mode test:ssr" flag
-  // loads only server.test.ts file
-  const testSSR = mode === "test:ssr" || mode === "ssr"
-
-  return {
-    plugins: [
-      solidPlugin({
-        // https://github.com/solidjs/solid-refresh/issues/29
-        hot: false,
-        // For testing SSR we need to do a SSR JSX transform
-        solid: { generate: testSSR ? "ssr" : "dom" },
-      }) as any,
-    ],
-    test: {
-      watch: false,
-      isolate: !testSSR,
-      env: {
-        NODE_ENV: testSSR ? "production" : "development",
-        DEV: testSSR ? "" : "1",
-        SSR: testSSR ? "1" : "",
-        PROD: testSSR ? "1" : "",
+export default defineConfig({
+  test: {
+    projects: [
+      {
+        plugins: [solid({ refresh: false })],
+        test: {
+          name: "client",
+          environment: "jsdom",
+          include: ["test/*.test.{ts,tsx}"],
+          exclude: ["test/server.test.{ts,tsx}"],
+          // Without this Node loads them, and `esm-env` says we're not in a browser.
+          server: { deps: { inline: ["number-flow", "esm-env"] } },
+        },
       },
-      environment: testSSR ? "node" : "jsdom",
-      transformMode: { web: [/\.[jt]sx$/] },
-      ...(testSSR
-        ? {
-            include: ["test/server.test.{ts,tsx}"],
-          }
-        : {
-            include: ["test/*.test.{ts,tsx}"],
-            exclude: ["test/server.test.{ts,tsx}"],
-          }),
-    },
-    resolve: {
-      conditions: testSSR ? ["node"] : ["browser", "development"],
-    },
-  }
+      {
+        plugins: [solid({ ssr: true })],
+        test: {
+          name: "ssr",
+          environment: "node",
+          include: ["test/server.test.{ts,tsx}"],
+        },
+      },
+    ],
+  },
 })
