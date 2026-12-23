@@ -1,4 +1,5 @@
-import type { JSX, VoidProps } from "solid-js"
+import type { JSX } from "@solidjs/web"
+import type { VoidProps } from "solid-js"
 
 export function IconShuffle(props: VoidProps<JSX.HTMLAttributes<SVGSVGElement>>) {
   return (

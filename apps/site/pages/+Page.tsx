@@ -2,7 +2,6 @@ import type { Format } from "number-flow"
 import NumberFlow from "solid-number-flow"
 import ContinuousDemo from "@/components/demos/continuous"
 import GroupDemo from "@/components/demos/group"
-import theme from "@/highlighter-theme.json"
 import pkgJSON from "../../../packages/solid-number-flow/package.json"
 import IsolateDemo from "../components/demos/isolate"
 import StylingDemo from "../components/demos/styling"
@@ -55,15 +54,10 @@ const FORMATS = [
   },
 ] as Format[]
 
-import { useMetadata } from "vike-metadata-solid"
 import { MDXContent } from "@/components/mdx-content"
 import NpmInstall from "@/markdown/npm-install.md"
 
 export default function HomePage() {
-  useMetadata({
-    title: "Solid Number Flow",
-  })
-
   const [value, cycleValue] = useCycle(NUMBERS)
   const [locale, cycleLocale] = useCycle(LOCALES)
   const [format, cycleFormat] = useCycle(FORMATS)

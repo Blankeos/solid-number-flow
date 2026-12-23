@@ -1,5 +1,5 @@
-import { createSignal, type FlowProps, Show } from "solid-js"
-import { MDXProvider } from "solid-jsx"
+import { dynamic } from "@solidjs/web"
+import { createSignal, omit, Show } from "solid-js"
 import { IconCheck } from "../icons/check"
 import { IconCopy } from "../icons/copy"
 
@@ -7,7 +7,7 @@ export function createPre(options: {
   copyButtonClass?: string
   copyButtonPosition?: "top-left" | "top-right" | "bottom-left" | "bottom-right"
 }) {
-  return (props: { children?: any; class?: string; className?: string }) => (
+  return (props: { children?: any; class?: string }) => (
     <Pre
       {...props}
       copyButtonClass={options.copyButtonClass}
@@ -18,8 +18,8 @@ export function createPre(options: {
 
 const Pre = (props: {
   children?: any
+  style?: string
   class?: string
-  className?: string
   copyButtonClass?: string
   copyButtonPosition?: "top-left" | "top-right" | "bottom-left" | "bottom-right"
 }) => {
@@ -44,9 +44,8 @@ const Pre = (props: {
 
   return (
     <div class="group relative flex h-full w-full items-center p-3">
-      <pre ref={setRef} {...props} class={props.class || props.className}>
-        {props.children}
-      </pre>
+      {/* Without the theme's own background, which doesn't match the card. */}
+      <pre ref={setRef} {...omit(props, "style", "copyButtonClass", "copyButtonPosition")} />
 
       <button
         class={`absolute rounded bg-neutral-800/50 p-1.5 text-neutral-300 opacity-0 transition-opacity hover:bg-neutral-700/50 hover:text-white group-hover:opacity-100 ${positionClasses[props.copyButtonPosition || "bottom-right"]} ${props.copyButtonClass || ""}`}
@@ -63,8 +62,10 @@ const Pre = (props: {
 
 const mdComponents = {
   pre: Pre,
+  // MDX falls back to plain tag names, but Solid components have to be functions.
+  code: dynamic(() => "code"),
+  span: dynamic(() => "span"),
 }
 
-export function MarkdownContextProvider(props: FlowProps) {
-  return <MDXProvider components={mdComponents}>{props.children}</MDXProvider>
-}
+/** The `providerImportSource` of MDX: compiled `.mdx` files call this. */
+export const useMDXComponents = () => mdComponents
