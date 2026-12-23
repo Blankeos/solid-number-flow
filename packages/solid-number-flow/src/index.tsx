@@ -267,7 +267,7 @@ function usePrefersReducedMotion() {
   return prefersReducedMotion
 }
 
-/** Untested, but based on the implementation in https://github.com/barvian/number-flow/blob/main/packages/svelte/src/lib/index.ts. */
+/** Based on the implementation in https://github.com/barvian/number-flow/blob/main/packages/svelte/src/lib/index.ts. */
 export function useCanAnimate(
   props: { respectMotionPreference: boolean } = { respectMotionPreference: true }
 ) {
@@ -279,13 +279,7 @@ export function useCanAnimate(
 
   const prefersReducedMotion = usePrefersReducedMotion()
 
-  const canAnimateWithPreference = createMemo(() => {
-    canAnimate() && !prefersReducedMotion()
-  })
-
-  const finalCanAnimate = createMemo(() => {
-    return props.respectMotionPreference ? canAnimateWithPreference() : canAnimate()
-  })
-
-  return finalCanAnimate
+  return createMemo(
+    () => canAnimate() && !(props.respectMotionPreference && prefersReducedMotion())
+  )
 }
