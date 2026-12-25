@@ -16,9 +16,9 @@
     "paths": {
       "@/*": ["./*"]
     },
-    "types": ["vite/client", "vike-solid/client"],
+    "types": ["vite/client"],
     "jsx": "preserve",
-    "jsxImportSource": "solid-js"
+    "jsxImportSource": "@solidjs/web"
   },
   "exclude": ["dist"]
 }

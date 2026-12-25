@@ -1,5 +1,5 @@
 import { continuous } from "number-flow/plugins"
-import { createSignal, onMount } from "solid-js"
+import { createSignal, onSettled } from "solid-js"
 // import { NumberFlow } from 'src/NumberFlow';
 import NumberFlow from "solid-number-flow"
 
@@ -47,7 +47,7 @@ export default function Page() {
     }, 1500)
   }
 
-  onMount(() => {
+  onSettled(() => {
     triggerChange()
   })
 
@@ -79,8 +79,9 @@ export default function Page() {
 
       <button
         onClick={() => {
-          setToggle(!toggle())
-          triggerChange(toggle())
+          const useAlternateValues = !toggle()
+          setToggle(useAlternateValues)
+          triggerChange(useAlternateValues)
         }}
       >
         Change

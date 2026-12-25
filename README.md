@@ -32,9 +32,15 @@ pnpm add solid-number-flow
 bun add solid-number-flow
 ```
 
+| Your Solid version | Install |
+| --- | --- |
+| Solid 2 (`solid-js` and `@solidjs/web`) | `solid-number-flow` |
+| Solid 1 | `solid-number-flow@0.5` |
+
 Use it:
 
 ```tsx
+import { createSignal } from "solid-js";
 import NumberFlow from "solid-number-flow";
 
 export default function Page() {

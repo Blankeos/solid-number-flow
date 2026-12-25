@@ -1,9 +1,6 @@
-import type { Component } from "solid-js"
-import { Dynamic } from "solid-js/web"
-import { useMDXComponents } from "solid-jsx"
+import { useMDXComponents } from "@/components/markdown.context"
 
 export const MDXContent = (props: { code: any }) => {
-  const components: any = useMDXComponents({})
-  // return <Dynamic component={props.code}  />
+  const components = useMDXComponents()
   return <props.code components={components} />
 }

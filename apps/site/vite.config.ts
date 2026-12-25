@@ -1,27 +1,30 @@
 import mdx from "@mdx-js/rollup"
 import rehypeShiki from "@shikijs/rehype"
+import solid from "@solidjs/vite-plugin"
 import tailwindcss from "@tailwindcss/vite"
 import vike from "vike/plugin"
-// Vike
-import vikeSolid from "vike-solid/vite"
 import { defineConfig } from "vite"
-import tsConfigPaths from "vite-tsconfig-paths"
 import theme from "./highlighter-theme.json"
 
 export default defineConfig({
   plugins: [
-    tsConfigPaths(),
-    vike({
-      prerender: true,
-    }),
-    mdx({
-      jsxImportSource: "solid-jsx",
-      providerImportSource: "solid-jsx",
-      rehypePlugins: [[rehypeShiki, { theme }]],
-    }),
-    vikeSolid(),
+    vike(),
+    {
+      // Leaves the JSX in, so Solid compiles it like any other component.
+      ...mdx({
+        jsx: true,
+        elementAttributeNameCase: "html",
+        stylePropertyNameCase: "css",
+        providerImportSource: "@/components/markdown.context",
+        rehypePlugins: [[rehypeShiki, { theme }]],
+      }),
+      enforce: "pre",
+    },
+    solid({ ssr: true, extensions: [".mdx", ".md"] }),
     tailwindcss(),
   ],
+  // An alias rather than `tsconfigPaths`, which doesn't cover imports made by .mdx files.
+  resolve: { alias: { "@": import.meta.dirname } },
   server: { port: 3000 },
   build: { target: "esnext" },
 })

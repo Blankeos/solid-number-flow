@@ -3,7 +3,8 @@
  * An MDX file which exports a JSX component.
  */
 declare module "*.mdx" {
-  import type { JSX, ParentProps } from "solid-js"
+  import type { JSX } from "@solidjs/web"
+  import type { ParentProps } from "solid-js"
 
   type MDXComponents = {
     [key in string]: key extends keyof JSX.IntrinsicElements

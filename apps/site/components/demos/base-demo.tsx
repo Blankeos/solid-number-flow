@@ -1,18 +1,16 @@
 // Tabs
 import { Tabs } from "@kobalte/core/tabs"
+import type { ComponentProps, JSX } from "@solidjs/web"
 import { clsx } from "clsx"
 import {
   type Component,
-  type ComponentProps,
   children,
   createSignal,
   type FlowProps,
-  type JSX,
-  mergeProps,
-  onCleanup,
-  onMount,
+  merge,
+  omit,
+  onSettled,
   Show,
-  splitProps,
 } from "solid-js"
 import { MDXContent } from "@/components/mdx-content"
 import { cn } from "@/utils/cn"
@@ -56,7 +54,7 @@ export type DemoProps = {
 type Props = DemoProps & { onClick?: () => void }
 
 function Demo(props: FlowProps<Props>) {
-  const _props = mergeProps(
+  const _props = merge(
     {
       defaultValue: "preview",
       minHeight: "min-h-[20rem]",
@@ -188,7 +186,7 @@ function Demo(props: FlowProps<Props>) {
 export default Demo
 
 export function DemoTitle(props: JSX.IntrinsicElements["span"] & { children: string }) {
-  const [_props, other] = splitProps(props, ["class", "children"])
+  const other = omit(props, "class", "children")
 
   return (
     <span {...other} class={clsx(props.class, "px-2 py-1.5 text-sm")}>
@@ -257,7 +255,7 @@ export function DemoTitle(props: JSX.IntrinsicElements["span"] & { children: str
 // }
 
 export function DemoSwitch(props: ComponentProps<typeof Switch>) {
-  const [_props, other] = splitProps(props, ["class", "children"])
+  const other = omit(props, "class", "children")
 
   return (
     <Switch {...other} class="flex items-center gap-x-2">
@@ -346,8 +344,8 @@ export function Collapsible(props: CollapsibleProps) {
   let innerRef: HTMLDivElement | undefined
   let lastHeight = 0
 
-  const [local, others] = splitProps(props, ["open", "containerClass", "class", "children"])
-  const [height, setHeight] = createSignal<number | string>("auto")
+  const others = omit(props, "open", "containerClass", "class", "children")
+  const [height, setHeight] = createSignal<number>()
 
   // Observe the *inner* element’s size so any content change is reflected
   const resizeHandler = () => {
@@ -357,33 +355,34 @@ export function Collapsible(props: CollapsibleProps) {
     }
   }
 
-  let ro: ResizeObserver
-  onMount(() => {
+  onSettled(() => {
     if (!innerRef) return
-    ro = new ResizeObserver(resizeHandler)
+    const ro = new ResizeObserver(resizeHandler)
     ro.observe(innerRef)
     resizeHandler() // ensure initial read
+    return () => ro.disconnect()
   })
-
-  onCleanup(() => ro?.disconnect())
 
   // Select what to render based on open state
   // (invoke children here once so ResizeObserver sees static children of inner)
-  const content = children(() => local.children)
+  const content = children(() => props.children)
 
-  const heightStyle = () => (local.open ? `${height()}px` : "0px")
+  const heightStyle = () => {
+    if (!props.open) return "0px"
+    return height() === undefined ? "auto" : `${height()}px`
+  }
   return (
     <div
       style={{ height: heightStyle() }}
       class={cn(
         "overflow-hidden transition-[width,height] duration-350 ease-in-out",
-        local.containerClass
+        props.containerClass
       )}
-      aria-hidden={!local.open}
+      aria-hidden={props.open ? "false" : "true"}
       {...others}
     >
       {/* inner wrapper we measure */}
-      <div ref={innerRef} class={cn(local.class, "w-full")}>
+      <div ref={innerRef} class={cn(props.class, "w-full")}>
         {content()}
       </div>
     </div>

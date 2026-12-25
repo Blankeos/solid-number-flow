@@ -10,33 +10,25 @@
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "devDependencies": {
-    "@kobalte/core": "^0.13.11",
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@solidjs/web": "^2.0.6",
     "@types/node": "^24.10.1",
-    "concurrently": "^8.2.2",
-    "jsdom": "^24.0.0",
-    "solid-js": "^1.9.10",
+    "jsdom": "^27.0.0",
+    "solid-js": "^2.0.6",
     "tsup": "^8.3.0",
-    "tsup-preset-solid": "^2.2.0",
-    "typescript": "^5.6.3",
-    "vite-plugin-solid": "^2.11.10",
-    "vitest": "^1.6.0"
+    "typescript": "^5.9.3",
+    "unplugin-solid": "^3.0.0",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "solid-js": "^1.9.4"
+    "@solidjs/web": "^2.0.0",
+    "solid-js": "^2.0.0"
   },
   "exports": {
-    "solid": {
-      "development": "./dist/dev.jsx",
-      "import": "./dist/index.jsx"
-    },
-    "development": {
-      "import": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/dev.js"
-      }
-    },
-    "import": {
+    ".": {
       "types": "./dist/index.d.ts",
+      "solid": "./dist/index.jsx",
       "default": "./dist/index.js"
     }
   },
@@ -73,13 +65,8 @@
   "license": "MIT",
   "private": false,
   "scripts": {
-    "dev": "vike dev",
     "build": "tsup",
-    "build:site": "vike build dev",
-    "preview:site": "vike preview dev",
-    "test": "concurrently bun:test:*",
-    "test:client": "vitest",
-    "test:ssr": "bun run test:client --mode ssr",
+    "test": "vitest run",
     "prepublishOnly": "bun run build",
     "check": "tsc --noemit",
     "lint": "biome check .",
