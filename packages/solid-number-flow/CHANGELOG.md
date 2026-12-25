@@ -1,5 +1,18 @@
 # solid-number-flow
 
+## 0.6.0
+
+### Minor Changes
+
+- [#11](https://github.com/Blankeos/solid-number-flow/pull/11) [`9a20c01`](https://github.com/Blankeos/solid-number-flow/commit/9a20c01ed2d95630256492e2be553b1953552b0b) Thanks [@Blankeos](https://github.com/Blankeos)! - feat: works with Solid 2. Your numbers now roll on `solid-js` 2 and `@solidjs/web`. Still on Solid 1? Stay on `solid-number-flow@0.5`.
+
+  - `onAnimationsFinish` fires now, and `onAnimationsStart` fires once instead of twice.
+  - Take away an option like `trend` or `plugins` and it goes back to its default.
+
+### Patch Changes
+
+- [#11](https://github.com/Blankeos/solid-number-flow/pull/11) [`769dabc`](https://github.com/Blankeos/solid-number-flow/commit/769dabc5cf5ed512fc24ffc4884d713ff887e016) Thanks [@Blankeos](https://github.com/Blankeos)! - fix: `useCanAnimate` tells the truth. It always came back empty before. Now you get a real `true` or `false`.
+
 ## 0.5.5
 
 ### Patch Changes
