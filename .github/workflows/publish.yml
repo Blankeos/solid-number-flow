@@ -9,14 +9,27 @@ on:
 # Publish workflows don't happen at the same time.
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
+# Publishes with npm trusted publishing (OIDC), so no npm token is needed.
+permissions:
+  contents: write
+  id-token: write
+  pull-requests: write
+
 jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+      - name: Update npm
+        run: npm install --global npm@11.5.2
       - run: bun install --frozen-lockfile
       - run: bun run build
 
@@ -26,5 +39,4 @@ jobs:
         with:
           publish: bun run publish-ci
         env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
